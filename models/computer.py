@@ -22,15 +22,24 @@ class Computer:
         }
         if self.dns:
             d["dns"] = self.dns
+        if self.ip:
+            d["ip"] = self.ip
+        if self.subnet_id:
+            d["subnet_id"] = self.subnet_id
+        if self.gateway:
+            d["gateway"] = self.gateway
         return d
 
     @classmethod
     def from_dict(cls, data: dict, domain_id: str = "") -> "Computer":
         return cls(
-            name=data["name"],
-            os=data["os"],
+            name=data.get("name", ""),
+            os=data.get("os", ""),
             site=data.get("site", ""),
             network_ref=data.get("network_ref", ""),
             dns=data.get("dns", ""),
+            ip=data.get("ip", ""),
+            subnet_id=data.get("subnet_id", ""),
+            gateway=data.get("gateway", ""),
             domain_id=domain_id,
         )

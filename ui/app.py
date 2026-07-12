@@ -8,7 +8,7 @@ from models.computer import Computer
 from models.site import Site
 from models.subnet import Subnet
 from models.trust import Trust
-from storage.yaml_storage import load_from_file, save_to_file, load_from_string, save_to_string
+from storage.yaml_storage import load_from_file, save_to_file, load_from_string, save_to_string, StorageError
 from validators.validators import Validator
 from history.undo_redo import HistoryManager, HistoryAction
 from .canvas import StandCanvas
@@ -222,7 +222,7 @@ class App:
             domain.functional_level = data["functional_level"]
 
             # Create subnet if needed
-            subnet_id = f"subnet-{subnet_cidr.replace('.', '-').replace('/', '-')}"
+            subnet_id = StandConfig.make_subnet_id(subnet_cidr)
             if subnet_cidr not in existing_subnets:
                 subnet = Subnet(cidr=subnet_cidr, id=subnet_id, site=site_name)
                 self.config.subnets.append(subnet)
@@ -324,7 +324,7 @@ class App:
             )
 
             # Create subnet if needed
-            subnet_id = f"subnet-{subnet_cidr.replace('.', '-').replace('/', '-')}"
+            subnet_id = StandConfig.make_subnet_id(subnet_cidr)
             existing_cidrs = [s.cidr for s in self.config.subnets]
             if subnet_cidr not in existing_cidrs:
                 self.config.subnets.append(
@@ -381,7 +381,7 @@ class App:
             # Create subnet if needed
             subnet_id = ""
             if subnet_cidr:
-                subnet_id = f"subnet-{subnet_cidr.replace('.', '-').replace('/', '-')}"
+                subnet_id = StandConfig.make_subnet_id(subnet_cidr)
                 existing_cidrs = [s.cidr for s in self.config.subnets]
                 if subnet_cidr not in existing_cidrs:
                     self.config.subnets.append(
@@ -441,7 +441,7 @@ class App:
 
             subnet_id = ""
             if subnet_cidr:
-                subnet_id = f"subnet-{subnet_cidr.replace('.', '-').replace('/', '-')}"
+                subnet_id = StandConfig.make_subnet_id(subnet_cidr)
                 existing_cidrs = [s.cidr for s in self.config.subnets]
                 if subnet_cidr not in existing_cidrs:
                     self.config.subnets.append(
@@ -629,12 +629,12 @@ class App:
                         dc_data = dc.to_dict()
                         domain_idx = forest.domains.index(domain)
 
-                        def execute():
+                        def execute(domain=domain):
                             domain.domain_controllers = [
                                 d for d in domain.domain_controllers if d.name != dc_name
                             ]
 
-                        def undo():
+                        def undo(domain=domain, i=i, dc_data=dc_data):
                             restored = DomainController.from_dict(dc_data, domain_id=domain.name)
                             domain.domain_controllers.insert(i, restored)
 
@@ -656,12 +656,12 @@ class App:
                     if comp.name == comp_name:
                         comp_data = comp.to_dict()
 
-                        def execute():
+                        def execute(domain=domain):
                             domain.computers = [
                                 c for c in domain.computers if c.name != comp_name
                             ]
 
-                        def undo():
+                        def undo(domain=domain, i=i, comp_data=comp_data):
                             restored = Computer.from_dict(comp_data, domain_id=domain.name)
                             domain.computers.insert(i, restored)
 
@@ -727,10 +727,10 @@ class App:
                     if dc.name == dc_name:
                         old_site = dc.site
 
-                        def execute():
+                        def execute(dc=dc):
                             dc.site = new_site
 
-                        def undo():
+                        def undo(dc=dc):
                             dc.site = old_site
 
                         action = HistoryAction(
@@ -758,12 +758,12 @@ class App:
                 for dc in domain.domain_controllers:
                     if dc.name == dc_name:
                         old_subnet = dc.subnet_id
-                        new_subnet_id = f"subnet-{new_cidr.replace('.', '-').replace('/', '-')}"
+                        new_subnet_id = StandConfig.make_subnet_id(new_cidr)
 
-                        def execute():
+                        def execute(dc=dc):
                             dc.subnet_id = new_subnet_id
 
-                        def undo():
+                        def undo(dc=dc):
                             dc.subnet_id = old_subnet
 
                         action = HistoryAction(
@@ -792,10 +792,10 @@ class App:
                     if comp.name == comp_name:
                         old_site = comp.site
 
-                        def execute():
+                        def execute(comp=comp):
                             comp.site = new_site
 
-                        def undo():
+                        def undo(comp=comp):
                             comp.site = old_site
 
                         action = HistoryAction(
@@ -822,12 +822,12 @@ class App:
             for domain in forest.domains:
                 for comp in domain.computers:
                     if comp.name == comp_name:
-                        new_subnet_id = f"subnet-{new_cidr.replace('.', '-').replace('/', '-')}"
+                        new_subnet_id = StandConfig.make_subnet_id(new_cidr)
 
-                        def execute():
+                        def execute(comp=comp):
                             comp.subnet_id = new_subnet_id
 
-                        def undo():
+                        def undo(comp=comp):
                             comp.subnet_id = ""
 
                         action = HistoryAction(
@@ -847,10 +847,22 @@ class App:
         )
         if path:
             try:
-                self.config = load_from_file(path)
-                self._refresh_canvas()
-                self._set_status(f"Импортировано из {path}")
-            except Exception as e:
+                new_config = load_from_file(path)
+                old_config = self.config
+
+                def execute():
+                    self.config = new_config
+
+                def undo():
+                    self.config = old_config
+
+                action = HistoryAction(
+                    description=f"Импорт из {path}",
+                    execute_fn=execute,
+                    undo_fn=undo,
+                )
+                self._execute_and_refresh(action)
+            except StorageError as e:
                 messagebox.showerror("Ошибка импорта", str(e))
 
     def _export_yaml(self):

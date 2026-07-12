@@ -16,28 +16,12 @@ class ForestDialog(tk.Toplevel):
         self.config = config
         self.callback = callback
         self.result = None
+        self._dialog_subnets: list[Subnet] = []
 
         self.transient(parent)
         self.grab_set()
 
         self._create_widgets()
-
-    def _suggest_next_ip(self, subnet_cidr: str) -> str:
-        try:
-            network = ipaddress.ip_network(subnet_cidr, strict=False)
-        except ValueError:
-            return ""
-        used_ips = set()
-        for addr in self.config.addresses.values():
-            try:
-                used_ips.add(ipaddress.ip_address(addr.ip.split("/")[0]))
-            except ValueError:
-                pass
-        for host in range(10, 255):
-            candidate = network.network_address + host
-            if candidate not in used_ips:
-                return f"{candidate}/{network.prefixlen}"
-        return ""
 
     def _create_widgets(self):
         notebook = ttk.Notebook(self)
@@ -131,7 +115,7 @@ class ForestDialog(tk.Toplevel):
 
         # IP SECOND (depends on subnet)
         ttk.Label(parent, text="IP-адрес (с маской):").pack(anchor=tk.W, pady=(10, 0))
-        default_ip = self._suggest_next_ip(first_subnet) if first_subnet else ""
+        default_ip = self.config.suggest_next_ip(first_subnet) if first_subnet else ""
         self._ip_var = tk.StringVar(value=default_ip)
         existing_ips = [addr.ip for addr in self.config.addresses.values()]
         ttk.Combobox(parent, textvariable=self._ip_var,
@@ -151,6 +135,7 @@ class ForestDialog(tk.Toplevel):
         def on_subnet_created(data):
             subnet = Subnet(cidr=data["cidr"], id=data["id"],
                            site=data.get("site", ""), gateway=data.get("gateway", ""))
+            self._dialog_subnets.append(subnet)
             self.config.subnets.append(subnet)
             current_values = list(self._subnet_combo["values"])
             if subnet.cidr not in current_values:
@@ -163,7 +148,7 @@ class ForestDialog(tk.Toplevel):
     def _on_subnet_changed(self, event=None):
         subnet_cidr = self._subnet_var.get().strip()
         if subnet_cidr:
-            suggested = self._suggest_next_ip(subnet_cidr)
+            suggested = self.config.suggest_next_ip(subnet_cidr)
             if suggested:
                 self._ip_var.set(suggested)
 
@@ -205,6 +190,10 @@ class ForestDialog(tk.Toplevel):
             messagebox.showerror("Ошибка", "Некорректный IP-адрес")
             return
 
+        if not self.config.is_ip_available(ip_str):
+            messagebox.showerror("Ошибка", f"IP-адрес '{ip_str}' уже используется")
+            return
+
         subnet_cidr = self._subnet_var.get().strip()
         if not subnet_cidr:
             subnet_cidr = f"{ip_base.rsplit('.', 1)[0]}.0/{prefix}"
@@ -225,3 +214,9 @@ class ForestDialog(tk.Toplevel):
         if self.callback:
             self.callback(self.result)
         self.destroy()
+
+    def destroy(self):
+        if self.result is None:
+            for s in self._dialog_subnets:
+                self.config.subnets = [x for x in self.config.subnets if x is not s]
+        super().destroy()

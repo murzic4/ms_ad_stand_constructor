@@ -9,6 +9,9 @@ class Subnet:
     site: str = ""
     gateway: str = ""
 
+    def __post_init__(self):
+        ipaddress.ip_network(self.cidr, strict=False)
+
     def contains_ip(self, ip_str: str) -> bool:
         try:
             network = ipaddress.ip_network(self.cidr, strict=False)

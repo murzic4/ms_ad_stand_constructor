@@ -22,6 +22,8 @@ class DcType(Enum):
 class OSWindows(Enum):
     WIN_10 = "Windows 10"
     WIN_11 = "Windows 11"
+    WIN_SERVER_2016_GUI = "Windows Server 2016 GUI"
+    WIN_SERVER_2016_CORE = "Windows Server 2016 Core"
     WIN_SERVER_2019_GUI = "Windows Server 2019 GUI"
     WIN_SERVER_2022_GUI = "Windows Server 2022 GUI"
     WIN_SERVER_2019_CORE = "Windows Server 2019 Core"
@@ -47,14 +49,20 @@ class TrustDirection(Enum):
     OUTBOUND = "outbound"
 
 
-ALL_DC_OS = [e.value for e in OSWindows] + [e.value for e in OSLinux]
-WINDOWS_SERVER_DC_OS = [
-    "Windows Server 2016 GUI", "Windows Server 2016 Core",
-    "Windows Server 2019 GUI", "Windows Server 2019 Core",
-    "Windows Server 2022 GUI", "Windows Server 2022 Core",
-]
-WINDOWS_DC_OS = [e.value for e in OSWindows]
-LINUX_DC_OS = ["Linux (Samba AD DC)"]
-LINUX_CLIENT_OS = ["Linux (SSSD)", "Linux (Winbind)"]
-CLIENT_OS = ["Windows 10", "Windows 11", "Windows Server 2019", "Windows Server 2022",
-             "Linux (SSSD)", "Linux (Winbind)"]
+ALL_WINDOWS_OS = tuple(e.value for e in OSWindows)
+ALL_LINUX_OS = tuple(e.value for e in OSLinux)
+
+WINDOWS_CLIENT_OS = (OSWindows.WIN_10.value, OSWindows.WIN_11.value)
+LINUX_CLIENT_OS = (OSLinux.SSSD.value, OSLinux.WINBIND.value)
+CLIENT_OS = WINDOWS_CLIENT_OS + tuple(
+    e.value for e in OSWindows
+    if e.value not in WINDOWS_CLIENT_OS
+) + LINUX_CLIENT_OS
+
+WINDOWS_SERVER_DC_OS = tuple(
+    v for v in OSWindows
+    if "Server" in v.value
+)
+LINUX_DC_OS = (OSLinux.SAMBA_AD_DC.value,)
+
+ALL_DC_OS = WINDOWS_SERVER_DC_OS + LINUX_DC_OS

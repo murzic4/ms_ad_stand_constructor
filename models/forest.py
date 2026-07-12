@@ -70,6 +70,9 @@ class Forest:
             result.extend(domain.domain_controllers)
         return result
 
+    def has_domain(self, name: str) -> bool:
+        return any(d.name == name for d in self.domains)
+
     def all_computers(self) -> list[Computer]:
         result = []
         for domain in self.domains:

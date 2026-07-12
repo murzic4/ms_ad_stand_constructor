@@ -144,8 +144,8 @@ class PropertiesPanel:
         trust = self.config.trusts[trust_idx]
         self._add_field("Домен A:", trust.domain_a, "domain_a")
         self._add_field("Домен B:", trust.domain_b, "domain_b")
-        self._add_field("Тип:", trust.type, "type")
-        self._add_field("Направление:", trust.direction, "direction")
+        self._add_field("Тип:", trust.type.value, "type")
+        self._add_field("Направление:", trust.direction.value, "direction")
         self._add_field("Транзитивное:", "Да" if trust.transitive else "Нет", "transitive")
 
     def _add_field(self, label_text: str, value: str, field_name: str):

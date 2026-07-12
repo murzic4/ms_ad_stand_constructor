@@ -65,3 +65,9 @@ class TrustRenderer(BaseRenderer):
 
         self._items[trust_id] = items
         return items
+
+    def get_hit_rect(self, trust_id: str) -> tuple[int, int, int, int] | None:
+        items = self._items.get(trust_id)
+        if items:
+            return self.canvas.bbox(items[0])
+        return None

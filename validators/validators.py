@@ -4,6 +4,7 @@ from models.forest import Forest, Domain
 from models.dc import DomainController
 from models.computer import Computer
 from models.trust import Trust
+from models.enums import TrustType
 
 
 @dataclass
@@ -116,18 +117,22 @@ class Validator:
             seen_pairs.add(pair)
 
             # Parent-child validation
-            if trust.type == "parent-child":
+            if trust.type == TrustType.PARENT_CHILD:
                 forest_a, domain_a = self._find_domain_q(trust.domain_a)
                 forest_b, domain_b = self._find_domain_q(trust.domain_b)
                 if domain_a and domain_b:
-                    if domain_a.type != "child" or domain_a.parent != domain_b.name:
+                    is_parent_child = (
+                        (domain_a.type == "child" and domain_a.parent == domain_b.name) or
+                        (domain_b.type == "child" and domain_b.parent == domain_a.name)
+                    )
+                    if not is_parent_child:
                         result.add_error(
                             f"Parent-Child доверие '{trust.domain_a}' -> '{trust.domain_b}' некорректно",
                             "Trust", "",
                         )
 
             # Forest trust validation
-            if trust.type == "forest":
+            if trust.type == TrustType.FOREST:
                 forest_a, domain_a = self._find_domain_q(trust.domain_a)
                 forest_b, domain_b = self._find_domain_q(trust.domain_b)
                 if domain_a and domain_a.type != "root":

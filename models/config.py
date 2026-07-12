@@ -1,4 +1,5 @@
 from __future__ import annotations
+import ipaddress
 from dataclasses import dataclass, field
 from .forest import Forest
 from .subnet import Subnet
@@ -42,7 +43,6 @@ class StandConfig:
         return None, None
 
     def get_dns_ips(self) -> list[str]:
-        import ipaddress
         result = []
         for forest in self.forests:
             for domain in forest.domains:
@@ -88,6 +88,43 @@ class StandConfig:
         while f"{prefix}{n}" in existing:
             n += 1
         return f"{prefix}{n}"
+
+    def suggest_next_ip(self, subnet_cidr: str) -> str:
+        try:
+            network = ipaddress.ip_network(subnet_cidr, strict=False)
+        except ValueError:
+            return ""
+        used_ips = set()
+        for addr in self.addresses.values():
+            try:
+                used_ips.add(ipaddress.ip_address(addr.ip.split("/")[0]))
+            except ValueError:
+                pass
+        for host in range(10, 255):
+            candidate = network.network_address + host
+            if candidate not in used_ips:
+                return f"{candidate}/{network.prefixlen}"
+        return ""
+
+    def get_all_ips(self) -> set[str]:
+        ips: set[str] = set()
+        for forest in self.forests:
+            for domain in forest.domains:
+                for dc in domain.domain_controllers:
+                    if dc.ip:
+                        ips.add(dc.ip.split("/")[0])
+                for comp in domain.computers:
+                    if comp.ip:
+                        ips.add(comp.ip.split("/")[0])
+        return ips
+
+    def is_ip_available(self, ip_str: str) -> bool:
+        base = ip_str.split("/")[0] if "/" in ip_str else ip_str
+        return base not in self.get_all_ips()
+
+    @staticmethod
+    def make_subnet_id(cidr: str) -> str:
+        return f"subnet-{cidr.replace('.', '-').replace('/', '-')}"
 
     def to_dict(self) -> dict:
         result = {"version": self.version}

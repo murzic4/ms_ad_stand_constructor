@@ -20,6 +20,9 @@ class BaseRenderer:
         for obj_id in list(self._items.keys()):
             self.clear(obj_id)
 
+    def ids(self) -> list[str]:
+        return list(self._items.keys())
+
     def get_position(self, obj_id: str) -> tuple[int, int] | None:
         if obj_id in self._items and self._items[obj_id]:
             item_id = self._items[obj_id][0]

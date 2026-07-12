@@ -257,8 +257,8 @@ class StandCanvas:
 
                 self.trust_renderer.draw_trust(
                     f"trust_{ti}", x1, y1, x2, y2,
-                    trust.type, trust.direction,
-                    f"{trust.type} ({trust.direction})",
+                    trust.type.value, trust.direction.value,
+                    f"{trust.type.value} ({trust.direction.value})",
                 )
 
     # --- Interaction handlers ---
@@ -380,12 +380,11 @@ class StandCanvas:
 
         # Check trusts
         if self._show_trusts:
-            for trust_id, items in self.trust_renderer._items.items():
+            for trust_id in self.trust_renderer.ids():
                 if trust_id.startswith("trust_"):
-                    for item_id in items:
-                        coords = self.canvas.bbox(item_id)
-                        if coords and coords[0] <= x <= coords[2] and coords[1] <= y <= coords[3]:
-                            return trust_id
+                    coords = self.trust_renderer.get_hit_rect(trust_id)
+                    if coords and coords[0] <= x <= coords[2] and coords[1] <= y <= coords[3]:
+                        return trust_id
 
         return None
 
