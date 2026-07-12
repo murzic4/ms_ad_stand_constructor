@@ -1,0 +1,88 @@
+version: "1.0"
+
+network:
+  subnets:
+    - id: subnet-192-168-1
+      cidr: 192.168.1.0/24
+      site: Default-First-Site-Name
+      gateway: 192.168.1.1
+    - id: subnet-10
+      cidr: 10.0.0.0/8
+      site: BranchOffice
+      gateway: 10.0.0.1
+
+  addresses:
+    DC1:
+      ip: 192.168.1.10/24
+      subnet: subnet-192-168-1
+    DC2:
+      ip: 10.0.0.5/8
+      subnet: subnet-10
+    DC3:
+      ip: 192.168.1.11/24
+      subnet: subnet-192-168-1
+    CLIENT1:
+      ip: 192.168.1.50/24
+      subnet: subnet-192-168-1
+
+  dns_servers:
+    - ip: 192.168.1.10
+      provided_by: DC1
+
+forests:
+  - name: ad.contoso.com
+    functional_level: Windows Server 2019
+    sites:
+      - name: Default-First-Site-Name
+      - name: BranchOffice
+    domains:
+      - name: ad.contoso.com
+        type: root
+        functional_level: Windows Server 2019
+        domain_controllers:
+          - name: DC1
+            os: Windows Server 2022 Core
+            network_ref: DC1
+            site: Default-First-Site-Name
+            dns_server: true
+            global_catalog: true
+            primary: true
+          - name: DC2
+            os: Linux (Samba AD DC)
+            network_ref: DC2
+            site: BranchOffice
+            dns_server: true
+            global_catalog: false
+            primary: false
+        computers:
+          - name: CLIENT1
+            os: Windows 11
+            network_ref: CLIENT1
+            site: Default-First-Site-Name
+            dns: 192.168.1.10
+
+      - name: child.ad.contoso.com
+        type: child
+        parent: ad.contoso.com
+        domain_controllers:
+          - name: DC3
+            os: Windows Server 2019 GUI
+            network_ref: DC3
+            site: Default-First-Site-Name
+            dns_server: false
+            dns_forwarder: 192.168.1.10
+            global_catalog: true
+            primary: true
+        computers: []
+
+trusts:
+  - domain_a: ad.contoso.com
+    domain_b: ad.otherforest.com
+    type: forest
+    direction: two-way
+    transitive: true
+  - domain_a: child.ad.contoso.com
+    domain_b: ad.contoso.com
+    type: parent-child
+    direction: two-way
+    transitive: true
