@@ -80,10 +80,12 @@ class DcDialog(tk.Toplevel):
 
         # Site
         ttk.Label(frame, text="Сайт:").pack(anchor=tk.W, pady=(0, 5))
-        all_sites = self.config.get_all_site_names()
-        self._site_var = tk.StringVar(value=all_sites[0] if all_sites else "")
-        ttk.Combobox(frame, textvariable=self._site_var,
-                    values=all_sites, width=38).pack(fill=tk.X, pady=(0, 10))
+        sites = self._get_sites_for_selected_domain()
+        self._site_var = tk.StringVar(value=sites[0] if sites else "")
+        self._site_combo = ttk.Combobox(frame, textvariable=self._site_var,
+                                        values=sites, width=38)
+        self._site_combo.pack(fill=tk.X, pady=(0, 10))
+        self._domain_var.trace_add("write", self._on_domain_changed)
 
         # DNS
         self._dns_var = tk.BooleanVar(value=True)
@@ -151,6 +153,26 @@ class DcDialog(tk.Toplevel):
     def _on_ip_changed(self, *args):
         if self._dns_var.get():
             self._dns_ip_var.set(self._ip_var.get().split("/")[0])
+
+    def _get_sites_for_selected_domain(self) -> list[str]:
+        domain_qualified = self._domain_var.get()
+        if not domain_qualified:
+            return []
+        forest_name = domain_qualified.split("(", 1)[-1].rstrip(")")
+        forest = self.config.find_forest(forest_name)
+        if not forest:
+            return []
+        sites = ["Default-First-Site-Name"]
+        for s in forest.sites:
+            if s not in sites:
+                sites.append(s)
+        return sites
+
+    def _on_domain_changed(self, *args):
+        sites = self._get_sites_for_selected_domain()
+        self._site_combo.config(values=sites)
+        if self._site_var.get() not in sites:
+            self._site_var.set(sites[0] if sites else "")
 
     def _on_create(self):
         domain_name = self._domain_var.get()

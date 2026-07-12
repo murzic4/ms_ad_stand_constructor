@@ -316,6 +316,10 @@ class App:
             if not forest:
                 return
 
+            site_name = data.get("site", "")
+            if site_name and site_name not in forest.sites:
+                forest.sites.append(site_name)
+
             # Create domain
             domain_type = data.get("domain_type", "child")
             domain = Domain(
@@ -378,6 +382,10 @@ class App:
             if not domain:
                 return
 
+            site_name = data.get("site", "")
+            if site_name and site_name not in forest.sites:
+                forest.sites.append(site_name)
+
             # Create subnet if needed
             subnet_id = ""
             if subnet_cidr:
@@ -438,6 +446,10 @@ class App:
             forest, domain = self.config.find_domain(domain_name)
             if not domain:
                 return
+
+            site_name = data.get("site", "")
+            if site_name and site_name not in forest.sites:
+                forest.sites.append(site_name)
 
             subnet_id = ""
             if subnet_cidr:

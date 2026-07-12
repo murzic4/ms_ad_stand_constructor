@@ -112,7 +112,9 @@ class DomainDialog(tk.Toplevel):
         # Site
         ttk.Label(frame, text="Сайт:").pack(anchor=tk.W, pady=(0, 5))
         self._site_var = tk.StringVar(value="Default-First-Site-Name")
-        ttk.Entry(frame, textvariable=self._site_var, width=40).pack(fill=tk.X, pady=(0, 10))
+        self._site_combo = ttk.Combobox(frame, textvariable=self._site_var,
+                                        values=[], width=40)
+        self._site_combo.pack(fill=tk.X, pady=(0, 10))
 
         # DNS
         self._dns_var = tk.BooleanVar(value=True)
@@ -188,6 +190,15 @@ class DomainDialog(tk.Toplevel):
                 self._parent_var.set(self.parent_domain)
             elif domain_names:
                 self._parent_var.set(domain_names[0])
+
+            # Update site dropdown with this forest's sites
+            sites = ["Default-First-Site-Name"]
+            for s in forest.sites:
+                if s not in sites:
+                    sites.append(s)
+            self._site_combo.config(values=sites)
+            if self._site_var.get() not in sites:
+                self._site_var.set(sites[0])
 
     def _on_create(self):
         parent_domain = self._parent_var.get()
