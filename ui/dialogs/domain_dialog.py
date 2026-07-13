@@ -47,7 +47,6 @@ class DomainDialog(tk.Toplevel):
                                          values=[], state="readonly", width=40)
         self._parent_combo.pack(fill=tk.X, pady=(0, 10))
         self._forest_var.trace_add("write", self._update_parent_domains)
-        self._update_parent_domains()
 
         # Domain type
         ttk.Label(frame, text="Тип домена:").pack(anchor=tk.W, pady=(0, 5))
@@ -137,6 +136,9 @@ class DomainDialog(tk.Toplevel):
                   command=self._on_create).pack(side=tk.RIGHT)
         ttk.Button(btn_frame, text="Отмена",
                   command=self.destroy).pack(side=tk.RIGHT, padx=5)
+
+        # Initialize parent domains and sites after all widgets are created
+        self._update_parent_domains()
 
     def _on_type_changed(self, *args):
         if self._domain_type_var.get() == "TreeRoot":
