@@ -546,12 +546,13 @@ class App:
                    callback=self._on_trust_created)
 
     def _on_trust_created(self, data: dict):
+        from models.enums import TrustType, TrustDirection
         def execute():
             self.config.trusts.append(Trust(
                 domain_a=data["domain_a"],
                 domain_b=data["domain_b"],
-                type=data["type"],
-                direction=data["direction"],
+                type=TrustType(data["type"]),
+                direction=TrustDirection(data["direction"]),
                 transitive=data["transitive"],
             ))
 

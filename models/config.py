@@ -94,14 +94,14 @@ class StandConfig:
             network = ipaddress.ip_network(subnet_cidr, strict=False)
         except ValueError:
             return ""
-        used_ips = set()
+        used_ips = set(self.get_all_ips())
         for addr in self.addresses.values():
             try:
-                used_ips.add(ipaddress.ip_address(addr.ip.split("/")[0]))
+                used_ips.add(addr.ip.split("/")[0])
             except ValueError:
                 pass
         for host in range(10, 255):
-            candidate = network.network_address + host
+            candidate = str(network.network_address + host)
             if candidate not in used_ips:
                 return f"{candidate}/{network.prefixlen}"
         return ""
