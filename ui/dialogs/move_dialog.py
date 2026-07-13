@@ -16,6 +16,7 @@ class MoveDialog(tk.Toplevel):
         self.result = None
 
         self.transient(parent)
+        self.wait_visibility()
         self.grab_set()
 
         frame = ttk.Frame(self, padding=20)

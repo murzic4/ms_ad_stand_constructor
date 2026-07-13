@@ -19,6 +19,7 @@ class ForestDialog(tk.Toplevel):
         self._dialog_subnets: list[Subnet] = []
 
         self.transient(parent)
+        self.wait_visibility()
         self.grab_set()
 
         self._create_widgets()

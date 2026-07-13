@@ -16,6 +16,7 @@ class SiteDialog(tk.Toplevel):
         self.result = None
 
         self.transient(parent)
+        self.wait_visibility()
         self.grab_set()
 
         self._create_widgets()
