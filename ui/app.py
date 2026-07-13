@@ -183,7 +183,7 @@ class App:
 
     def _show_add_menu(self):
         menu = self.context_menu.build_empty_menu()
-        menu.tk_popup(self.root.winfo_rootx() + 100, self.root.winfo_rooty() + 50)
+        menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
 
     # --- Undo/Redo ---
 
